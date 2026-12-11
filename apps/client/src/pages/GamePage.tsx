@@ -32,6 +32,7 @@ import { SwapTargetModal } from '../components/modals/SwapTargetModal';
 import { Modal } from '../components/ui/Modal';
 import { useDeal } from '../hooks/useDeal';
 import { useEventBanners } from '../hooks/useEventBanners';
+import { useFreshCards } from '../hooks/useFreshCards';
 import { useGameSounds } from '../hooks/useGameSounds';
 import { useLastPlay } from '../hooks/useLastPlay';
 import { avatarsForTable } from '../lib/avatar';
@@ -69,6 +70,8 @@ export function GamePage({ room, game }: { room: RoomView; game: GameStateView }
       ? new Set(view.phase.revealed.map((c) => c.id))
       : null;
   const heldHand = onTable ? hand.filter((c) => !onTable.has(c.id)) : hand;
+  // Read off the hand you see, so roulette cards are marked when they join the fan, not before.
+  const freshIds = useFreshCards(heldHand, meId, view.log, dealing);
 
   const name = useMemo(() => nameLookup(view.players, meId), [view.players, meId]);
   const avatarOf = useMemo(() => avatarsForTable(view.players), [view.players]);
@@ -465,6 +468,7 @@ export function GamePage({ room, game }: { room: RoomView; game: GameStateView }
                   flyingId={flight?.kind === 'play' ? (flight.card?.id ?? null) : null}
                   nudge={nudge}
                   concealed={privateHand}
+                  freshIds={freshIds}
                 />
               </div>
             )}
