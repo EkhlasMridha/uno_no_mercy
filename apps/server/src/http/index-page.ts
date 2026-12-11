@@ -10,13 +10,14 @@ const escapeAttribute = (value: string): string =>
 
 /** What crawlers that don't run scripts read on a missing page; React replaces it on first render. */
 const NOT_FOUND_SUMMARY =
-  '<div id="root">\n      <main>\n        <h1>Page not found</h1>\n' +
+  '<main>\n        <h1>Page not found</h1>\n' +
   '        <p>There is nothing at this address. <a href="/">Play UNO No Mercy</a> instead.</p>\n' +
-  '      </main>\n    </div>\n  </body>';
+  '      </main>';
 
 /**
  * The page for an address that doesn't exist: the same app, flagged so the client draws its 404
- * screen, with a noindex robots tag, its own title and no canonical link.
+ * screen, with a noindex robots tag, its own title and no canonical link. Only the summary in
+ * #root changes, so the loading screen beside it still covers the page until the app draws.
  */
 function toNotFoundPage(html: string): string {
   return html
@@ -24,7 +25,7 @@ function toNotFoundPage(html: string): string {
     .replace(/<title>[^<]*<\/title>/, '<title>Page not found - UNO No Mercy</title>')
     .replace(/<meta\s+name="robots"[^>]*>/, '<meta name="robots" content="noindex" />')
     .replace(/\s*<link\s+rel="canonical"[^>]*>/, '')
-    .replace(/<div id="root">[\s\S]*<\/div>\s*<\/body>/, NOT_FOUND_SUMMARY);
+    .replace(/<main>[\s\S]*?<\/main>/, NOT_FOUND_SUMMARY);
 }
 
 /**

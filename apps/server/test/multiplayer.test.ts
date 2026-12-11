@@ -645,7 +645,8 @@ describe('network guard', () => {
         '<link rel="canonical" href="https://game.example/" />' +
         '<meta property="og:image" content="/social-card.jpg" />' +
         '<meta property="og:url" content="/" /></head>' +
-        '<body><div id="root"><main><h1>Game</h1></main></div></body></html>',
+        '<body><div id="root"><div class="boot">Loading</div><main><h1>Game</h1></main></div>' +
+        '</body></html>',
     );
     writeFileSync(path.join(siteDir, 'social-card.jpg'), 'jpeg');
     guarded = createServer(createHttpApp(siteDir));
@@ -724,6 +725,8 @@ describe('network guard', () => {
     expect(unknown.body).not.toContain('rel="canonical"');
     expect(unknown.body).toContain('<h1>Page not found</h1>');
     expect(unknown.body).not.toContain('<h1>Game</h1>');
+    // the loading screen beside the summary still covers the page until the app draws
+    expect(unknown.body).toContain('<div id="root"><div class="boot">Loading</div><main>');
   });
 
   it('lets other sites embed the share image but nothing else', async () => {
