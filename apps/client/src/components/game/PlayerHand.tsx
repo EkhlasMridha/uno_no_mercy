@@ -17,6 +17,8 @@ interface PlayerHandProps {
   nudge: IdleNudge;
   /** Privacy mode: cards show their backs until you point at one (screens with a mouse only). */
   concealed: boolean;
+  /** The cards of your latest pickup from the deck, marked with a badge (useFreshCards). */
+  freshIds?: ReadonlySet<string>;
 }
 
 interface HandLayout {
@@ -94,6 +96,7 @@ export function PlayerHand({
   flyingId = null,
   nudge,
   concealed,
+  freshIds,
 }: PlayerHandProps) {
   const sorted = useMemo(() => sortHand(hand), [hand]);
   const previous = useRef<Set<string> | null>(null);
@@ -258,6 +261,7 @@ export function PlayerHand({
                         onClick={() => onCardClick(card)}
                         animate={prevIds && !prevIds.has(card.id) ? 'draw' : null}
                         concealed={concealed && !revealed}
+                        fresh={freshIds?.has(card.id)}
                       />
                     </div>
                   </li>

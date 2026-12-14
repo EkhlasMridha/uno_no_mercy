@@ -1,5 +1,14 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { ArrowRightLeft, Ban, Dices, Layers, MoveHorizontal, RefreshCw, Users } from 'lucide-react';
+import {
+  ArrowRightLeft,
+  Ban,
+  Dices,
+  Layers,
+  MoveHorizontal,
+  RefreshCw,
+  Sparkle,
+  Users,
+} from 'lucide-react';
 import { colorOf, type Card, type CardColor } from '@nomercy/shared';
 import { cardName, COLOR_BG, COLOR_INK, COLOR_RING } from '../../lib/cards';
 
@@ -108,6 +117,8 @@ interface PlayingCardProps {
   animate?: 'in' | 'draw' | null;
   /** Privacy mode: show the back instead of the face. Never on touch screens. */
   concealed?: boolean;
+  /** One of the cards you just drew from the deck: gets the sparkle badge. */
+  fresh?: boolean;
 }
 
 /** Original card artwork drawn with CSS: colored face, tilted oval, corner indices. */
@@ -121,6 +132,7 @@ export function PlayingCard({
   className = '',
   animate = null,
   concealed = false,
+  fresh = false,
 }: PlayingCardProps) {
   const s = SIZE[size];
   const color = colorOf(card);
@@ -139,8 +151,8 @@ export function PlayingCard({
     <Tag
       type={interactive ? 'button' : undefined}
       onClick={onClick}
-      aria-label={label + (playable ? ' (playable)' : '')}
-      title={label}
+      aria-label={label + (fresh ? ', just drawn' : '') + (playable ? ' (playable)' : '')}
+      title={fresh ? `${label} (just drawn)` : label}
       className={[
         'relative aspect-[5/7] shrink-0 select-none border-white shadow-card transition duration-150',
         concealed ? 'hoverable:overflow-hidden' : '',
@@ -203,6 +215,16 @@ export function PlayingCard({
       {concealed && (
         <span aria-hidden className="absolute inset-0 hidden bg-oxblood hoverable:block">
           <BackFace size={size} />
+        </span>
+      )}
+      {/* Just drawn: a deck-coloured chip under the corner index, the strip a fanned hand always
+          shows. Sized in the corner's em, at one height on every card, and drawn after the back so
+          privacy mode still shows which cards are new without showing what they are. */}
+      {fresh && (
+        <span aria-hidden className={`absolute left-1 top-[2.15em] leading-none ${s.corner}`}>
+          <span className="flex h-[1.35em] w-[1.35em] items-center justify-center rounded-full border-[1.5px] border-white bg-oxblood text-chalk shadow-card">
+            <Sparkle size="0.8em" strokeWidth={1.5} fill="currentColor" />
+          </span>
         </span>
       )}
     </Tag>
