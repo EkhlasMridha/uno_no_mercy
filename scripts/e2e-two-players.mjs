@@ -142,7 +142,8 @@ try {
     [alpha, 'Alpha', 'Bravo'],
     [bravo, 'Bravo', 'Alpha'],
   ]) {
-    const hand = `[aria-label="Your hand, ${STARTING_HAND_SIZE} cards"] li`;
+    // Prefix: the label may say more after the count (e.g. how many cards are new).
+    const hand = `[role="group"][aria-label^="Your hand, ${STARTING_HAND_SIZE} cards"] li`;
     await waitFor(
       () => player(`document.querySelectorAll('${hand}').length === ${STARTING_HAND_SIZE}`),
       `${me} to hold ${STARTING_HAND_SIZE} cards`,
