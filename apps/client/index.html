@@ -3,6 +3,223 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- The loading screen at the top of #root. Its styles live here, inline, because nothing else is
+         styled until the app's scripts run (the CSP allows inline styles, not inline scripts). -->
+    <style>
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        /* the page's own lamp-lit games room (body in src/index.css), so the hand-off only swaps
+           what sits in the room */
+        background:
+          radial-gradient(circle at 84% 3%, rgba(255, 170, 80, 0.24) 0%, transparent 20%),
+          radial-gradient(ellipse 38% 45% at 3% 88%, rgba(46, 130, 90, 0.16) 0%, transparent 70%),
+          radial-gradient(ellipse 70% 60% at 45% 50%, rgba(122, 70, 210, 0.14) 0%, transparent 70%),
+          linear-gradient(180deg, #0e1126 0%, #070815 100%),
+          #0a0c1a;
+        color: rgba(238, 240, 255, 0.6);
+        font:
+          500 14px/1.5 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        text-align: center;
+      }
+      /* a quick reload shows only the room: the loader itself waits 200ms before fading in */
+      .boot > * {
+        margin: 0;
+        animation: boot-in 400ms ease-out 200ms both;
+      }
+
+      .boot-deck {
+        position: relative;
+        width: 72px;
+        aspect-ratio: 5 / 7;
+        margin-bottom: 40px;
+      }
+      /* its shadow on the table */
+      .boot-deck::before {
+        content: '';
+        position: absolute;
+        left: -50%;
+        right: -50%;
+        bottom: -24px;
+        height: 28px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
+      }
+      /* card backs: BackFace in PlayingCard.tsx, without the lettering (its font isn't in yet) */
+      .boot-deck span {
+        position: absolute;
+        inset: 0;
+        border: 4px solid #eef0ff;
+        border-radius: 12px;
+        background: #8e1b2a;
+        box-shadow:
+          0 6px 14px -4px rgba(0, 0, 0, 0.55),
+          0 2px 4px rgba(0, 0, 0, 0.35);
+        transform-origin: 50% 85%;
+      }
+      .boot-deck span::after {
+        content: '';
+        position: absolute;
+        inset: 12%;
+        border-radius: 50%;
+        background: #0a0c1a;
+        box-shadow: 0 0 0 1px rgba(255, 194, 46, 0.7);
+        transform: rotate(28deg);
+      }
+      /* the rest of the deck, its edges stacked under the bottom card */
+      .boot-deck span:nth-child(1) {
+        transform: rotate(-4deg);
+        box-shadow:
+          0 3px 0 -1px #c9cce2,
+          0 6px 0 -2px #a9adc6,
+          0 14px 20px -6px rgba(0, 0, 0, 0.7);
+      }
+      /* two halves cut away from the deck and fall back together, over and over */
+      .boot-deck span:nth-child(2) {
+        animation: boot-cut-left 1.8s cubic-bezier(0.45, 0, 0.25, 1) infinite both;
+      }
+      .boot-deck span:nth-child(3) {
+        animation: boot-cut-right 1.8s cubic-bezier(0.45, 0, 0.25, 1) 90ms infinite both;
+      }
+
+      /* the header's two-tone wordmark; system bold stands in until the display font arrives */
+      .boot-title {
+        color: #eef0ff;
+        font:
+          800 30px/1 'Lilita One',
+          system-ui,
+          sans-serif;
+        font-synthesis: none;
+        letter-spacing: 0.01em;
+        text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+      }
+      .boot-title span {
+        color: #ffc22e;
+      }
+
+      .boot-bar {
+        width: 180px;
+        height: 4px;
+        margin-top: 22px;
+        overflow: hidden;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.08);
+        filter: drop-shadow(0 0 6px rgba(255, 194, 46, 0.45));
+      }
+      /* nothing reports real progress before the scripts run: ease towards 90% and never claim done.
+         A shine runs along the gold so the bar still looks alive where the filling slows. */
+      .boot-bar::after {
+        content: '';
+        display: block;
+        width: 0;
+        height: 100%;
+        border-radius: inherit;
+        background-image:
+          linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent),
+          linear-gradient(90deg, #f5a91a, #ffc22e 55%, #ffdb63);
+        background-size:
+          40% 100%,
+          auto;
+        background-position:
+          -150% 0,
+          0 0;
+        background-repeat: no-repeat;
+        animation:
+          boot-fill 14s cubic-bezier(0.08, 0.6, 0.2, 1) 200ms both,
+          boot-shine 1.8s ease-in-out 600ms infinite;
+      }
+      .boot-label {
+        margin-top: 12px;
+      }
+
+      /* a bundle that failed or was blocked would otherwise leave the loader running for ever */
+      .boot-slow {
+        position: absolute;
+        left: 24px;
+        right: 24px;
+        bottom: calc(28px + env(safe-area-inset-bottom));
+        margin: 0 auto;
+        max-width: 34ch;
+        color: rgba(238, 240, 255, 0.5);
+        animation: boot-in 400ms ease-out 12s both;
+      }
+      .boot-slow a {
+        color: #ffdd7a;
+      }
+
+      @keyframes boot-in {
+        from {
+          opacity: 0;
+          visibility: hidden;
+        }
+      }
+      @keyframes boot-cut-left {
+        0%,
+        18%,
+        100% {
+          transform: rotate(-1deg);
+        }
+        48%,
+        62% {
+          transform: translate(-46px, -6px) rotate(-18deg);
+        }
+      }
+      @keyframes boot-cut-right {
+        0%,
+        18%,
+        100% {
+          transform: rotate(-7deg);
+        }
+        48%,
+        62% {
+          transform: translate(46px, -6px) rotate(12deg);
+        }
+      }
+      @keyframes boot-fill {
+        to {
+          width: 90%;
+        }
+      }
+      @keyframes boot-shine {
+        to {
+          background-position:
+            250% 0,
+            0 0;
+        }
+      }
+      /* index.css cuts every animation short here, which would leave the bar looking finished:
+         drop the bar, and hold the deck still with its halves part-way out */
+      @media (prefers-reduced-motion: reduce) {
+        .boot-bar {
+          display: none;
+        }
+        .boot-deck span:nth-child(2) {
+          animation: none;
+          transform: translate(-16px, -2px) rotate(-12deg);
+        }
+        .boot-deck span:nth-child(3) {
+          animation: none;
+          transform: translate(16px, -2px) rotate(6deg);
+        }
+      }
+    </style>
+    <!-- Without scripts the loader would never finish: show the summary and the notice instead. -->
+    <noscript>
+      <style>
+        .boot {
+          display: none;
+        }
+      </style>
+    </noscript>
     <script src="/analytics.js"></script>
     <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5CTC7LND"></script>
     <title>UNO No Mercy - a real-time multiplayer online game</title>
@@ -195,8 +412,19 @@
   </head>
   <body class="bg-felt-950 text-white">
     <noscript>UNO No Mercy needs JavaScript to run in your browser.</noscript>
-    <!-- Crawlers that don't run scripts read this summary; React replaces it on the first render. -->
     <div id="root">
+      <!-- Keep the loading screen inside #root: React's first render clears it with the summary,
+           and the server's 404 page swaps only the summary (apps/server/src/http/index-page.ts). -->
+      <div class="boot" role="status">
+        <div class="boot-deck" aria-hidden="true"><span></span><span></span><span></span></div>
+        <p class="boot-title">UNO <span>No Mercy</span></p>
+        <div class="boot-bar" aria-hidden="true"></div>
+        <p class="boot-label">Shuffling the deck…</p>
+        <p class="boot-slow">
+          Taking longer than usual. Check your connection, or <a href="">reload the page</a>.
+        </p>
+      </div>
+      <!-- Crawlers that don't run scripts read this summary; React replaces it on the first render. -->
       <main>
         <h1>UNO No Mercy</h1>
         <p>
