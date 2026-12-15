@@ -97,11 +97,24 @@ describe('nextFresh', () => {
     ).toEqual(['u1', 'u2']);
   });
 
-  it('keeps the marks while the others take their turns', () => {
+  it('clears the marks once another player plays', () => {
     const t = table();
     t.see(['a']);
     t.see(['a', 'n1', 'n2'], [drawn(ME, 2, 'penalty')]);
-    expect(t.see(['a', 'n1', 'n2'], [played(BOT), played(BOT)])).toEqual(['n1', 'n2']);
+    expect(t.see(['a', 'n1', 'n2'], [played(BOT)])).toEqual([]);
+  });
+
+  it('clears a penalty pickup when the next player plays, and marks only a later pickup', () => {
+    const t = table();
+    t.see(['a']);
+    expect(
+      t.see(
+        ['a', 'p1', 'p2', 'p3', 'p4'],
+        [drawn(ME, 4, 'penalty'), { type: 'penaltyAccepted', playerId: ME, total: 4, drawn: 4 }],
+      ),
+    ).toEqual(['p1', 'p2', 'p3', 'p4']);
+    expect(t.see(['a', 'p1', 'p2', 'p3', 'p4'], [played(BOT)])).toEqual([]);
+    expect(t.see(['a', 'p1', 'p2', 'p3', 'p4', 'n1'], [drawn(ME)])).toEqual(['n1']);
   });
 
   it('clears every mark when you play a card', () => {
@@ -172,15 +185,6 @@ describe('nextFresh', () => {
     ).toEqual([]);
   });
 
-  it('ignores a swap between two other players', () => {
-    const t = table();
-    t.see(['a']);
-    t.see(['a', 'n1'], [drawn(ME)]);
-    expect(
-      t.see(['a', 'n1'], [played(BOT), { type: 'handsSwapped', playerId: BOT, targetId: 'other' }]),
-    ).toEqual(['n1']);
-  });
-
   it('starts over in a new round', () => {
     const t = table();
     t.see(['a']);
@@ -204,7 +208,7 @@ describe('nextFresh', () => {
     t.see(['a', 'n1'], [drawn(ME)]);
     const before = t.fresh;
     t.see(['a', 'n1']);
-    t.see(['a', 'n1'], [played(BOT)]);
+    t.see(['a', 'n1'], [{ type: 'unoCalled', playerId: BOT }]);
     expect(t.fresh).toBe(before);
   });
 });
