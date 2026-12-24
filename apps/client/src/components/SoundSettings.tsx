@@ -98,7 +98,8 @@ const SOUNDS: { kind: SoundKind; label: string; description: string; Icon: Lucid
   {
     kind: 'hammer',
     label: 'Hammer',
-    description: 'A hammer bonking the head of whoever takes penalty cards.',
+    description:
+      'A hammer bonking whoever takes penalty cards, and the losers when a round is won.',
     Icon: Hammer,
   },
   {
@@ -122,7 +123,7 @@ const SOUNDS: { kind: SoundKind; label: string; description: string; Icon: Lucid
   {
     kind: 'chatMessage',
     label: 'Chat message',
-    description: 'A soft blip when someone else sends a message while you wait in the lobby.',
+    description: 'A message tone when someone else sends a message while you wait in the lobby.',
     Icon: MessageCircle,
   },
 ];

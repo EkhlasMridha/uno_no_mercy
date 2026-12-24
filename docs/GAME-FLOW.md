@@ -113,6 +113,10 @@ Home ──create──► Lobby (host) ◄──join (code)── Home (others)
 
 ## After the round ends
 
+When someone wins, the mallet first comes down on every loser at once, knocked-out players included
+(players who left are spared). Then the result popup opens with the win fanfare. A round with no
+winner, a reload into a finished round and reduced motion go straight to the popup.
+
 The result popup can be closed. The table stays on screen with a bar at the bottom: **Review the table**,
 **Results** (reopens the popup) and, for the host, **Next round** and **Back to lobby**. The review
 drawer has three tabs: every player's hand, the cards played in the order they landed on the pile, and

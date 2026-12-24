@@ -32,6 +32,7 @@ import { SwapTargetModal } from '../components/modals/SwapTargetModal';
 import { Modal } from '../components/ui/Modal';
 import { useDeal } from '../hooks/useDeal';
 import { useEventBanners } from '../hooks/useEventBanners';
+import { useFinalBlow } from '../hooks/useFinalBlow';
 import { useFreshCards } from '../hooks/useFreshCards';
 import { useGameSounds } from '../hooks/useGameSounds';
 import { useLastPlay } from '../hooks/useLastPlay';
@@ -119,6 +120,8 @@ export function GamePage({ room, game }: { room: RoomView; game: GameStateView }
   const current = view.players.find((p) => p.id === view.currentPlayerId) ?? null;
   const isMyTurn = view.currentPlayerId === meId;
   const finished = view.phase.type === 'finished';
+  // The losers take the hammer on the table before the results cover it.
+  const finalBlow = useFinalBlow(view);
   useEffect(() => {
     if (!finished) setResultsClosed(false);
   }, [finished]);
@@ -644,7 +647,7 @@ export function GamePage({ room, game }: { room: RoomView; game: GameStateView }
           onClose={() => setShowOut(false)}
         />
       )}
-      {finished && !confirmLeave && !resultsClosed && (
+      {finished && !finalBlow && !confirmLeave && !resultsClosed && (
         <GameOverModal room={room} game={game} meId={meId} onClose={() => setResultsClosed(true)} />
       )}
       {finished && !confirmLeave && resultsClosed && (

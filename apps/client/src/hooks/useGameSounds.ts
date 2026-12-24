@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Gender, PublicGameView } from '@nomercy/shared';
 import type { TableAvatars } from '../lib/avatar';
+import { FINAL_BLOW_DELAY_S } from '../lib/final-blow';
 import { HAMMER_IMPACT_S, playSound, type SoundKind } from '../lib/sound';
 import { getState } from '../state/store';
+import { finalBlowWait } from './useFinalBlow';
 
 const REMINDER_MS = 10_000;
 
@@ -56,6 +58,9 @@ export function useGameSounds(
     }, REMINDER_MS);
     return () => window.clearInterval(timer);
   }, [mustAct, version]);
+
+  // Above 0 when a round was won with losers for the hammer to hit; the fanfare waits for it.
+  const blowWait = finalBlowWait(view);
 
   const lastSeq = useRef<number | null>(null);
   // Starts as the current state, so loading or reconnecting into your own turn stays quiet.
@@ -115,10 +120,11 @@ export function useGameSounds(
     const knockedOut = fresh.some(
       (e) => e.event.type === 'playerEliminated' && e.event.reason === 'mercy',
     );
-    // The hammer comes down on the penalized player's head first, in time with `HammerHit`; the
+    // The hammer comes down on the penalized player, or on a won round's losers, first, in time with `HammerHit`; the
     // table's reaction follows the thud while the stars are still circling.
-    let at = played ? 0.3 : 0;
-    if (penalized && isOn('hammer')) {
+    const finalBlow = blowWait > 0 && fresh.some((e) => e.event.type === 'gameWon');
+    let at = finalBlow ? FINAL_BLOW_DELAY_S : played ? 0.3 : 0;
+    if ((penalized || finalBlow) && isOn('hammer')) {
       playSound('hammer', at);
       at += HAMMER_IMPACT_S + 0.55;
     }
@@ -139,16 +145,16 @@ export function useGameSounds(
       playIfOn('yourTurn', exchanged || rouletteHit ? 0.8 : played ? 0.3 : 0);
     }
     actingBefore.current = mustAct;
-  }, [view.log, mustAct, meId, avatarOf]);
+  }, [view.log, mustAct, meId, avatarOf, blowWait]);
 
-  // Everyone cheers the moment anyone wins, after the final card lands; reloading into a finished
+  // Everyone cheers whoever wins, as the results open after the hammer; reloading into a finished
   // game stays quiet.
   const someoneWon = view.phase.type === 'finished' && view.phase.winnerId !== null;
   const wonBefore = useRef(someoneWon);
   useEffect(() => {
-    if (someoneWon && !wonBefore.current) playIfOn('win', 0.3);
+    if (someoneWon && !wonBefore.current) playIfOn('win', blowWait || 0.3);
     wonBefore.current = someoneWon;
-  }, [someoneWon]);
+  }, [someoneWon, blowWait]);
 
   // Worked out here rather than reset in an effect: a move only drops the class, so nothing remounts
   // and a card drawn right after a nudge still slides in.
