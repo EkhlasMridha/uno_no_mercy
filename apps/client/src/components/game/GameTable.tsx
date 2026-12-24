@@ -177,6 +177,7 @@ export function GameTable({
 
       <HammerHit
         log={view.log}
+        players={view.players}
         meId={meId}
         angleOf={(id) => angles.get(id) ?? null}
         scale={scale}

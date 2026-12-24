@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import type { GameLogEntry } from '@nomercy/shared';
+import type { GameLogEntry, PublicPlayerView } from '@nomercy/shared';
+import { FINAL_BLOW_DELAY_S, finalBlowTargets } from '../../lib/final-blow';
 import { HAMMER_IMPACT_S, HAMMER_TOTAL_S } from '../../lib/sound';
 import { seatPoint } from '../../lib/table-geometry';
 import type { SeatScale } from './TableSeat';
@@ -27,6 +28,7 @@ interface Bonk {
 
 interface HammerHitProps {
   log: GameLogEntry[];
+  players: PublicPlayerView[];
   meId: string;
   angleOf: (playerId: string) => number | null;
   scale: SeatScale;
@@ -34,11 +36,12 @@ interface HammerHitProps {
 
 /**
  * A cartoon mallet bonking the head of whoever takes penalty cards (a stacked penalty or a missed
- * UNO): one slow wind-up, a single blow in time with the hammer sound, and stars round their head.
- * Cosmetic only; the cards are already in the hand.
+ * UNO), and of everyone who lost when a round is won, before the results open: one slow wind-up, a
+ * single blow in time with the hammer sound, and stars round their head. Cosmetic only; the game
+ * has already moved on.
  */
-export function HammerHit({ log, meId, angleOf, scale }: HammerHitProps) {
-  const bonks = useNewPenalties(log);
+export function HammerHit({ log, players, meId, angleOf, scale }: HammerHitProps) {
+  const bonks = useNewBonks(log, players);
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   if (reduced) return null;
 
@@ -51,7 +54,7 @@ export function HammerHit({ log, meId, angleOf, scale }: HammerHitProps) {
         const point = seatPoint(angle, mine ? MY_REACH : REACH);
         return (
           <SeatAnchor
-            key={bonk.seq}
+            key={`${bonk.seq}-${bonk.playerId}`}
             x={point.x}
             y={point.y}
             // Seats on the right swing in from the left, so the mallet stays on the stage.
@@ -113,7 +116,7 @@ function SeatAnchor({
               top: spot.top,
               transformOrigin: '0 0',
               // Centres the mallet's head over the seat, its striking face on top of the avatar.
-              transform: `scale(${spot.zoom}) translate(${-size * (flip ? 1 - HEAD_X : HEAD_X)}px, -${headOffset + size * ASPECT}px) scaleX(${flip ? -1 : 1})`,
+              transform: `scale(${spot.zoom}) translate(${size * (flip ? HEAD_X : -HEAD_X)}px, -${headOffset + size * ASPECT}px) scaleX(${flip ? -1 : 1})`,
             }}
           >
             <Mallet size={size} delayMs={delayMs} />
@@ -124,8 +127,8 @@ function SeatAnchor({
   );
 }
 
-/** Every penalty taken since the last update, each kept for one showing; the opening log is ignored. */
-function useNewPenalties(log: GameLogEntry[]): Bonk[] {
+/** Every penalty taken or round lost since the last update, kept for one showing; the opening log is ignored. */
+function useNewBonks(log: GameLogEntry[], players: PublicPlayerView[]): Bonk[] {
   const lastSeq = useRef<number | null>(null);
   const [bonks, setBonks] = useState<Bonk[]>([]);
   const timers = useRef(new Set<number>());
@@ -145,6 +148,30 @@ function useNewPenalties(log: GameLogEntry[]): Bonk[] {
     const since = newest < lastSeq.current ? 0 : lastSeq.current;
     lastSeq.current = newest;
     const fresh = log.filter((e) => e.seq > since);
+    /** Adds one update's bonks, which share a delay, and clears them once they have played. */
+    const show = (added: Bonk[], delayMs: number) => {
+      setBonks((current) => [...current, ...added]);
+      const done = window.setTimeout(
+        () => {
+          timers.current.delete(done);
+          setBonks((current) => current.filter((b) => !added.includes(b)));
+        },
+        delayMs + HAMMER_TOTAL_S * 1000 + 100,
+      );
+      timers.current.add(done);
+    };
+    const won = fresh.find((e) => e.event.type === 'gameWon');
+    const losers =
+      won?.event.type === 'gameWon' ? finalBlowTargets(players, won.event.playerId) : [];
+    if (won && losers.length > 0) {
+      // One blow for everyone who lost, including whoever a last penalty knocked out.
+      const delayMs = FINAL_BLOW_DELAY_S * 1000;
+      show(
+        losers.map((playerId) => ({ seq: won.seq, playerId, delayMs })),
+        delayMs,
+      );
+      return;
+    }
     const delayMs = fresh.some((e) => e.event.type === 'cardPlayed') ? AFTER_PLAY_MS : 0;
     // The sound plays one hammer per update, so one bonk per update too, on whoever was hit first.
     const hit = fresh.find(
@@ -153,17 +180,8 @@ function useNewPenalties(log: GameLogEntry[]): Bonk[] {
         (e.event.reason === 'penalty' || e.event.reason === 'unoPenalty'),
     );
     if (hit?.event.type !== 'cardsDrawn') return;
-    const bonk: Bonk = { seq: hit.seq, playerId: hit.event.playerId, delayMs };
-    setBonks((current) => [...current, bonk]);
-    const done = window.setTimeout(
-      () => {
-        timers.current.delete(done);
-        setBonks((current) => current.filter((b) => b.seq !== bonk.seq));
-      },
-      delayMs + HAMMER_TOTAL_S * 1000 + 100,
-    );
-    timers.current.add(done);
-  }, [log]);
+    show([{ seq: hit.seq, playerId: hit.event.playerId, delayMs }], delayMs);
+  }, [log, players]);
 
   return bonks;
 }

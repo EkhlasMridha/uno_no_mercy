@@ -431,12 +431,13 @@ const SOUNDS: Record<
     noise(ac, at, 0.025, 0.12, 3200, 2600, 0.05);
     tone(ac, out, 'sine', at + 0.06, 0.25, 0.05, 2093);
   },
-  // A new lobby chat message: a soft two-note bubble "blip", G5 up to D6, short and quiet so a busy
-  // chat never drowns the room.
+  // A new lobby chat message: a clear two-note "ding-dong" like a phone's message tone, E6 down to
+  // B5, loud enough to notice and short enough for a busy chat.
   chatMessage(ac, at) {
     const out = ac.destination;
-    tone(ac, out, 'sine', at, 0.09, 0.16, 784, 880);
-    tone(ac, out, 'sine', at + 0.08, 0.18, 0.15, 1174.7, 1250);
+    tone(ac, out, 'triangle', at, 0.18, 0.38, 1318.5);
+    tone(ac, out, 'triangle', at + 0.12, 0.42, 0.38, 987.8);
+    tone(ac, out, 'sine', at + 0.12, 0.25, 0.06, 1975.5);
   },
 };
 

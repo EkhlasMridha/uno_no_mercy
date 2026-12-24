@@ -111,7 +111,7 @@ export function startConnection(): void {
     const s = getState();
     if (s.chat.some((m) => m.id >= message.id)) return;
     setState({ chat: [...s.chat, message].slice(-CHAT_HISTORY_LIMIT) });
-    // Waiting in the lobby, a blip says someone wrote; your own lines stay quiet.
+    // Waiting in the lobby, a tone says someone wrote; your own lines stay quiet.
     const fromOther = message.senderId !== s.session?.playerId;
     if (fromOther && s.room?.status === 'lobby' && !s.sound.muted && s.sound.chatMessage) {
       playSound('chatMessage');

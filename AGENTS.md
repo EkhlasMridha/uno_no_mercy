@@ -130,14 +130,17 @@ These keep the game fair and the code testable. Do not trade them away for conve
 - Animations are cosmetic. They never delay or gate state. A new state is already applied when its
   animation starts. The opening deal is the one wait, and it is a rule the server enforces
   (`room.dealUntil`, RULES §5.18), not the animation: the client only shows it.
+  When a round is won, the results popup opens about 2 s later, once the hammer has hit the losers
+  (`useFinalBlow`). The round is already over by then: only the popup waits, and not on a reload or
+  with reduced motion.
 - Sounds are cosmetic too. `lib/sound.ts` synthesizes them with Web Audio: the deal (a flick per card), every
   card play (a Discard All has its own: a handful of cards hitting the pile), every card drawn from the pile (a Draw or a Color Roulette reveal, so the table hears
   someone drawing), the sweep and riffle when the discards are reshuffled into a new draw pile, the ding when a roulette reveal finds the named color, a voice shouting "UNO!" when anyone calls it (the browser's own speech voices, a man or a woman to match the caller's avatar), the chime when your turn
   starts, the turn reminder, 0/7 hand exchanges, the
   hammer bonking the head of a player who takes penalty cards (the only recorded sound,
-  `assets/sounds/flesh-impact.mp3`, bundled so it works offline), then the
+  `assets/sounds/flesh-impact.mp3`, bundled so it works offline; it also hits the losers when a round is won), then the
   mocking trombone everyone hears, the danger alarm when the Mercy Rule knocks a player out at 25 cards (followed by the
-  trombone), the win, which everyone hears whoever wins, and, in the lobby only, a soft blip when someone else
+  trombone), the win, which everyone hears whoever wins, and, in the lobby only, a message tone when someone else
   sends a chat message, and a bubble pop as each Play global player takes their seat. `useGameSounds` plays them only from
   state the server sent, and the Sound panel
   (`SoundSettings.tsx`) switches each one off or mutes them all.
