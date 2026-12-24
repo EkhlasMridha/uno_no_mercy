@@ -46,19 +46,19 @@ function stillDrawing(event: GameEvent, meId: string): boolean {
   );
 }
 
-/** The seq of your newest play among the entries after `after`, or 0 when you haven't played. */
-function lastOwnPlay(log: readonly GameLogEntry[], after: number, meId: string): number {
+/** The seq of the newest play by anyone among the entries after `after`, or 0 when none. */
+function lastPlay(log: readonly GameLogEntry[], after: number): number {
   let at = 0;
   for (const e of log) {
-    if (e.seq > after && e.event.type === 'cardPlayed' && e.event.playerId === meId) at = e.seq;
+    if (e.seq > after && e.event.type === 'cardPlayed') at = e.seq;
   }
   return at;
 }
 
 /**
  * Works out which cards to mark as new after the hand or the log changed. Draws one after another
- * in the same turn add up, a pickup on a later turn replaces the marks, and playing a card clears
- * them. Cards that arrive any other way (the deal, a swap, a reload) are never marked.
+ * in the same turn add up, a pickup on a later turn replaces the marks, and any player playing a
+ * card clears them. Cards that arrive any other way (the deal, a swap, a reload) are never marked.
  */
 export function nextFresh(prev: FreshState | null, input: FreshInput): FreshState {
   const { handIds, meId, log, dealing } = input;
@@ -83,8 +83,9 @@ export function nextFresh(prev: FreshState | null, input: FreshInput): FreshStat
     return { ...unchanged, batchSeq: seq, fresh: NO_FRESH };
   }
   const added = handIds.filter((id) => !prev.ids.has(id));
-  // Your play clears the marks. Only cards drawn after it, should both arrive at once, are new.
-  const played = lastOwnPlay(log, prev.seq, meId);
+  // A play by anyone clears the marks. Only cards you drew after it, should both arrive at once,
+  // are new.
+  const played = lastPlay(log, prev.seq);
   if (played > 0) {
     const drewSince = log.some(
       (e) => e.seq > played && e.event.type === 'cardsDrawn' && e.event.playerId === meId,

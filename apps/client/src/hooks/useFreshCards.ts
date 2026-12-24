@@ -3,7 +3,7 @@ import type { Card, GameLogEntry } from '@nomercy/shared';
 import { nextFresh, NO_FRESH, type FreshState } from '../lib/fresh-cards';
 
 /**
- * The cards of your latest pickup from the deck, for the hand to mark until you play a card.
+ * The cards of your latest pickup from the deck, for the hand to mark until anyone plays a card.
  * Purely presentational: it compares the hand you see with the one before and reads the public
  * log, so a reload starts clean.
  */
