@@ -103,8 +103,9 @@ Home ──create──► Lobby (host) ◄──join (code)── Home (others)
    the stack.
 6. Roulette: the victim gets a color dialog that cannot be dismissed (its **See played cards** button opens
    the cards on the discard pile over it, to check before naming a color), then presses **Draw** once per card.
-   Every revealed card is shown face up to the whole table. When the named color appears, the revealed
-   cards join the victim's hand, the reveal clears, and play continues with the player after the victim.
+   Every revealed card is shown face up to the whole table. When the named color appears, the reveal stays
+   up for everyone for a few seconds with the matching card shown, then clears, the revealed cards join the
+   victim's hand, and play continues with the player after the victim.
 7. Knocked out at 25 cards: the player gets a **You're out** dialog. They can keep watching, or ask a
    player still in the round to show them their hand (RULES.md §5.17). The player asked sees the
    request on the table and answers **Show** or **No** whenever they like; play doesn't wait. Once
